@@ -127,8 +127,3 @@ Lorsque le robot est en mode manuel (`mode: 0`), les touches publiées sur `/key
 | `a` / `A` | Basculer en mode **Auto Standard** |
 | `+` / `-` | Augmenter / diminuer la vitesse linéaire |
 | `*` / `/` | Augmenter / diminuer la vitesse angulaire |
-
-
-## Rapport 
-
-rapport : [Rapport_projet_robot_avec_lidar.pdf](https://github.com/user-attachments/files/35514069/Rapport_projet_robot_avec_lidar.pdf)
