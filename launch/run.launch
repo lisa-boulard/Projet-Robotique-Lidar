@@ -1,0 +1,7 @@
+<launch>
+    <!-- Chargement du fichier de configuration YAML -->
+    <rosparam file="$(find tb3_projet_lb)/config/config.yaml" command="load" />
+
+    <!-- Lancement du noeud controleur -->
+    <node pkg="tb3_projet_lb" type="controleur_node" name="controleur_node" output="screen" />
+</launch>

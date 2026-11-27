@@ -1,0 +1,15 @@
+# Define the goal
+float32 x
+float32 y
+---
+# Define the result
+bool reached
+float32 distance_totale
+float32 temps_ecoule
+---
+# Define a feedback message
+float32 x_actuel
+float32 y_actuel
+float32 vitesse
+float32 distance_restante
+float32 batterie

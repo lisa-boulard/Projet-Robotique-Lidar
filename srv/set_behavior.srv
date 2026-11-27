@@ -1,0 +1,9 @@
+# Requete
+string behavior
+# 0 = manuel, 1 = auto_standard, 2 = auto_turbo
+int8 mode
+---
+# Reponse
+bool success
+int8 current_mode
+string message

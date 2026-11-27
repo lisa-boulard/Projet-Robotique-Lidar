@@ -1,0 +1,219 @@
+#include <csignal>
+#include <ros/ros.h>
+#include <string>
+#include <std_msgs/String.h>
+#include <geometry_msgs/Twist.h>
+#include <std_msgs/Int8.h>
+#include <tf/tf.h>
+#include <tf/transform_datatypes.h>
+#include <cmath>
+
+
+#define FREQUENCY 15 // 0.5 Hz
+#define MAX_LINEAR_SPEED 0.15
+#define MAX_ANGULAR_SPEED 2.84
+#define LINEAR_SPEED 0.1
+#define ANGULAR_SPEED 0.1
+
+
+using namespace ros;
+using namespace tf;
+
+enum NavigationMode {
+  MODE_AUTONOME = 0,
+  MODE_MANUEL = 1
+};
+
+// Prototypes des fonctions
+void sigintHandler(int sig);
+void send_msg(std_msgs::String msg);
+void avancer(double v);
+void arreter();
+void reculer(double v);
+void pivoter(double z);
+void move();
+void keyboardCallback(const std_msgs::Int8::ConstPtr& msg);
+
+
+// Variables globales
+Publisher log_pub;
+Publisher cmd_vel_pub;
+double linear_speed = LINEAR_SPEED;
+double angular_speed = ANGULAR_SPEED;
+double frequence = FREQUENCY;
+double theta = ANGULAR_SPEED;
+double x=0.0;
+double y=0.0;
+ouble tf::getYaw(geometry_msgs/Quaternion  orientation_quaternion);
+
+avigationMode current_mode = MODE_AUTONOME;
+char last_key = 0;
+
+// Implémentation des fonctions
+void send_msg(std_msgs::String msg) {
+  //ROS_INFO("Publisher : %s", msg.data.c_str());
+  log_pub.publish(msg);
+}
+
+void avancer(double v) {
+  geometry_msgs::Twist twist;
+  if (v > MAX_LINEAR_SPEED) v = MAX_LINEAR_SPEED;
+  
+  twist.linear.x = v;
+  twist.linear.y = 0.0;
+  twist.linear.z = 0.0;
+  twist.angular.x = 0.0;
+  twist.angular.y = 0.0;
+  twist.angular.z = 0.0;
+
+  cmd_vel_pub.publish(twist);
+}
+void pivoter (double z) {  
+  geometry_msgs::Twist twist;
+  if (z > MAX_ANGULAR_SPEED) z = MAX_ANGULAR_SPEED;
+  
+  twist.linear.x = 0.0;
+  twist.linear.y = 0.0;
+  twist.linear.z = 0.0;
+  twist.angular.x = 0.0;
+  twist.angular.y = 0.0;
+  twist.angular.z = z;
+
+  cmd_vel_pub.publish(twist);
+}
+
+void arreter() {
+  geometry_msgs::Twist twist;
+  twist.linear.x = 0.0;
+  twist.angular.z = 0.0;
+
+  cmd_vel_pub.publish(twist);
+}
+
+void reculer(double v) {
+  geometry_msgs::Twist twist;
+  if (v > MAX_LINEAR_SPEED) v = MAX_LINEAR_SPEED;
+
+  twist.linear.x = -v;
+  twist.linear.y = 0.0;
+  twist.linear.z = 0.0;
+  twist.angular.x = 0.0;
+  twist.angular.y = 0.0;
+  twist.angular.z = 0.0;
+
+  cmd_vel_pub.publish(twist);
+}
+
+void move() {
+
+  switch (current_mode){
+    case MODE_AUTONOME: {
+      
+      avancer(linear_speed);
+    
+      break;
+      }
+      
+      case MODE_MANUEL: {
+        if (last_key == 'z' || last_key == 'Z') {
+          avancer(linear_speed);
+          x += linear_speed * cos(theta);
+          y += linear_speed * sin(theta);
+          ROS_INFO("Position -> x: %.2f, y: %.2f", x, y);
+      } else if (last_key == 's' || last_key == 'S') {
+          reculer(linear_speed);
+          ROS_INFO("Position -> x: %.2f, y: %.2f", x, y);
+
+      } else if (last_key == 'q' || last_key == 'Q') {
+          pivoter(angular_speed);
+          ROS_INFO("Position -> x: %.2f, y: %.2f", x, y);
+
+      } else if (last_key == 'd' || last_key == 'D'){
+          pivoter(-angular_speed);
+          ROS_INFO("Position -> x: %.2f, y: %.2f", x, y);
+          
+      } else if (last_key == 'o' || last_key == 'O' || last_key == ' ') {
+          arreter();
+          ROS_INFO("Position -> x: %.2f, y: %.2f", x, y);
+      }
+      break;
+    }
+      }
+      
+}
+
+void keyboardCallback(const std_msgs::Int8::ConstPtr& msg){
+  last_key = msg->data;
+
+  if (last_key == 'm' || last_key == 'M') {
+    current_mode = MODE_MANUEL;
+    ROS_INFO("Mode passe en : MANUEL");
+  } else if (last_key == 'a' || last_key == 'A') {
+    current_mode = MODE_AUTONOME;
+    ROS_INFO("Mode passe en : AUTONOME");
+  }
+
+  else if (last_key == '+' || last_key == '=') {
+    linear_speed += 0.02;
+    if (linear_speed > MAX_LINEAR_SPEED) linear_speed = MAX_LINEAR_SPEED;
+  } else if (last_key == '-' || last_key == '_') {
+    linear_speed -= 0.02;
+    if (linear_speed < 0.01) linear_speed = 0.01;
+  }
+
+  else if (last_key == '*' || last_key == '8') {
+    angular_speed += 0.1;
+    if (angular_speed > MAX_ANGULAR_SPEED) angular_speed = MAX_ANGULAR_SPEED;
+  } else if (last_key == '/' || last_key == ':') {
+    angular_speed -= 0.1;
+    if (angular_speed < 0.1) angular_speed = 0.1;
+  
+  } 
+}
+
+int main(int argc, char **argv) {
+
+  signal(SIGINT, sigintHandler);
+  ros::init(argc, argv, "controleur", ros::init_options::NoSigintHandler);
+
+  NodeHandle nh;
+  
+  Subscriber sub = nh.subscribe("/keyboard_input", 1000, keyboardCallback);
+
+  // Initialisation des publishers
+  log_pub = nh.advertise<std_msgs::String>("/log", 1000);
+  cmd_vel_pub = nh.advertise<geometry_msgs::Twist>("/cmd_vel", 1000);
+
+  Rate loop_rate(frequence);
+
+  while (ok()) {
+
+    // Publication du log
+    std_msgs::String log_msg;
+    log_msg.data = "Noeud controleur actif";
+    send_msg(log_msg);
+
+    // Lancement du mouvement complet (Avancer -> Arret -> Reculer -> Arret)
+    move();
+
+    spinOnce();
+    loop_rate.sleep();
+  }
+  return 0;
+}
+
+/**
+ * SIGINT handler.
+ * Exit code gracefully.
+ */
+void sigintHandler(int sig) {
+  ROS_INFO("Exiting program gracefully ...");
+
+  arreter();
+
+  std_msgs::String stop_msg;
+  stop_msg.data = "Arret du controleur";
+  send_msg(stop_msg);
+
+  shutdown();
+}
