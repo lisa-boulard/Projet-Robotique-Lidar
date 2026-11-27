@@ -1,3 +1,4 @@
+[Rapport_projet_robot_avec_lidar.pdf](https://github.com/user-attachments/files/35513949/Rapport_projet_robot_avec_lidar.pdf)
 # Contrôleur de Navigation TurtleBot3 (ROS Noetic)
 
 Nœud de contrôle en C++ (`controleur_node`) développé sous **ROS Noetic** (Ubuntu 20.04) pour la navigation d'un **TurtleBot3**. Ce projet intègre la gestion dynamique des comportements par service, la navigation asynchrone par serveur d'action (`actionlib`), un asservissement PID en position et en orientation, ainsi qu'un mode de pilotage manuel.
@@ -130,4 +131,4 @@ Lorsque le robot est en mode manuel (`mode: 0`), les touches publiées sur `/key
 
 ## Rapport 
 
-rapport : 
+rapport : [Rapport_projet_robot_avec_lidar.pdf](https://github.com/user-attachments/files/35514069/Rapport_projet_robot_avec_lidar.pdf)
